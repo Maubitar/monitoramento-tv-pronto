@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Player com Mídia Real</title>
+    <style>
+        body { margin: 0; background: black; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        
+        /* Estilo da Imagem e do Vídeo para cobrir a tela */
+        img, video { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; /* Isso garante que a imagem preencha a TV sem esticar */
+            display: none; /* Começa escondido */
+        }
+
+        /* Bolinha de status no canto */
+        #status { position: absolute; bottom: 20px; right: 20px; width: 15px; height: 15px; background: red; border-radius: 50%; z-index: 10; }
+    </style>
+</head>
+<body>
+
+    <img id="meu-img" src="" alt="Tela">
+    <video id="meu-video" src="" muted playsinline></video> <div id="status"></div>
+
+    <script>
+        // --- CONFIGURAÇÃO: SUA LISTA DE MÍDIAS AQUI ---
+        // Você pode colocar links da internet (que terminem em .jpg, .png ou .mp4)
+        const playlist = [
+            { tipo: 'img',  url: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=1920&q=80', nome: 'Reunião Executiva' },
+            { tipo: 'img',  url: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=1920&q=80', nome: 'Espaço Coworking' },
+            { tipo: 'video', url: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4', nome: 'Vídeo Promocional' }
+        ];
+
+        // Variáveis de controle
+        let index = 0;
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id') || '1';
+        const nomeTV = params.get('nome') || 'TV Padrão';
+
+        function tocarMidia() {
+            const item = playlist[index];
+            const imgTag = document.getElementById('meu-img');
+            const videoTag = document.getElementById('meu-video');
+
+            // Esconde tudo antes de mostrar o novo
+            imgTag.style.display = 'none';
+            videoTag.style.display = 'none';
+
+            console.log("Tocando: " + item.nome);
+
+            if (item.tipo === 'img') {
+                // MOSTRAR IMAGEM
+                imgTag.src = item.url;
+                imgTag.style.display = 'block';
+                
+                // Imagens ficam 5 segundos na tela
+                setTimeout(proximaMidia, 5000); 
+
+            } else if (item.tipo === 'video') {
+                // MOSTRAR VÍDEO
+                videoTag.src = item.url;
+                videoTag.style.display = 'block';
+                videoTag.play(); // Dá o play
+                
+                // Quando o vídeo acabar, chama a próxima mídia
+                videoTag.onended = proximaMidia;
+            }
+
+            // Avisa o servidor (Dashboard)
+            enviarSinal(item.nome);
+        }
+
+        function proximaMidia() {
+            index = (index + 1) % playlist.length; // Avança para o próximo ou volta pro início
+            tocarMidia();
+        }
+
+        function enviarSinal(nomeDoConteudo) {
+            fetch('/api/ping', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ id: id, nome: nomeTV, conteudo: nomeDoConteudo })
+            })
+            .then(() => document.getElementById('status').style.background = '#10B981') // Verde
+            .catch(() => document.getElementById('status').style.background = '#EF4444'); // Vermelho
+        }
+
+        // Iniciar
+        tocarMidia();
+
+    </script>
+</body>
+</html>
